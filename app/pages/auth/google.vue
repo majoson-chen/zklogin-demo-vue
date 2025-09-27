@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { getExtendedEphemeralPublicKey, jwtToAddress } from '@mysten/sui/zklogin'
+import { decodeJwt, genAddressSeed, getExtendedEphemeralPublicKey, jwtToAddress } from '@mysten/sui/zklogin'
 
 const router = useRouter()
 const route = useRoute()
@@ -15,6 +15,10 @@ const jwt = computed(() => {
     return params.get('id_token')
 })
 
+const decodedJwt = computed(() => {
+    return decodeJwt(jwt.value!)
+})
+
 const address = computed(() => {
     return jwtToAddress(jwt.value!, userSalt.value)
 })
@@ -23,20 +27,29 @@ async function getProof() {
     const extendedEphemeralPublicKey = getExtendedEphemeralPublicKey(
         ephemeralKeyPair.getPublicKey(),
     )
+    const addressSeed = genAddressSeed(
+        userSalt.value,
+        'sub',
+        decodedJwt.value.sub,
+        decodedJwt.value.aud,
+    ).toString()
     try {
-        setZkProof(
-            await $fetch<string>('https://prover-dev.mystenlabs.com/v1', {
-                method: 'POST',
-                body: {
-                    jwt: jwt.value!,
-                    extendedEphemeralPublicKey,
-                    maxEpoch: maxEpoch.value,
-                    jwtRandomness: randomness.value,
-                    salt: userSalt.value,
-                    keyClaimName: 'sub',
-                },
-            }) as any,
-        )
+        const partialZkProof = await $fetch<string>('https://prover-dev.mystenlabs.com/v1', {
+            method: 'POST',
+            body: {
+                jwt: jwt.value!,
+                extendedEphemeralPublicKey,
+                maxEpoch: maxEpoch.value,
+                jwtRandomness: randomness.value,
+                salt: userSalt.value,
+                keyClaimName: 'sub',
+            },
+        }) as any
+        console.log('partialZkProof: ', partialZkProof)
+        setZkProof({
+            ...partialZkProof,
+            addressSeed,
+        })
     }
     catch (error) {
         throw new Error('Failed to get proof', { cause: error })

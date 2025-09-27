@@ -1,12 +1,9 @@
 import type { getZkLoginSignature } from '@mysten/sui/zklogin'
 import { useStorage } from '@vueuse/core'
 
-export type PartialZkLoginSignature = Omit<
-    Parameters<typeof getZkLoginSignature>['0']['inputs'],
-    'addressSeed'
->
+export type ZkLoginSignature = Parameters<typeof getZkLoginSignature>['0']['inputs']
 
-const zkProof = useStorage<PartialZkLoginSignature | null>('zk-proof', null)
+const zkProof = useStorage<ZkLoginSignature | null>('zk-proof', null)
 export function getZkProof() {
     if (!zkProof.value) {
         throw new Error('No zk-proof found')
@@ -14,6 +11,6 @@ export function getZkProof() {
     return zkProof.value!
 }
 
-export function setZkProof(_zkProof: PartialZkLoginSignature) {
+export function setZkProof(_zkProof: ZkLoginSignature) {
     zkProof.value = _zkProof
 }

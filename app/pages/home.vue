@@ -1,11 +1,10 @@
 <script lang="ts" setup>
 import { coinWithBalance, Transaction } from '@mysten/sui/transactions'
 import { MIST_PER_SUI } from '@mysten/sui/utils'
-import { genAddressSeed, getZkLoginSignature, jwtToAddress } from '@mysten/sui/zklogin'
+import { getZkLoginSignature, jwtToAddress } from '@mysten/sui/zklogin'
 
 const client = useSuiClient()
 const jwt = useLocalJwt()
-const decodedJwt = useDecodedLocalJwt()
 const userSalt = useUserSalt()
 const ephemeralKeypair = useEphemeralKeypair()
 const loginParams = useLoginParams()
@@ -41,18 +40,8 @@ async function sendTransaction() {
         signer: ephemeralKeypair,
     })
 
-    const addressSeed = genAddressSeed(
-        userSalt.value,
-        'sub',
-        decodedJwt.value.sub,
-        decodedJwt.value.aud,
-    ).toString()
-
     const zkLoginSignature = getZkLoginSignature({
-        inputs: {
-            ...zkProof,
-            addressSeed,
-        },
+        inputs: zkProof,
         maxEpoch: maxEpoch.value,
         userSignature,
     })
