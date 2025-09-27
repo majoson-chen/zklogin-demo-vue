@@ -14,6 +14,13 @@ const zkProof = getZkProof()
 const address = computed(() => {
     return jwtToAddress(jwt.value!, userSalt.value)
 })
+const suiBalanceMIST = computedAsync(async () => {
+    const balance = await client.getBalance({
+        owner: address.value,
+        coinType: '0x2::sui::SUI',
+    })
+    return balance.totalBalance
+})
 
 async function sendTransaction() {
     const tx = new Transaction()
@@ -62,6 +69,10 @@ async function sendTransaction() {
         <div>
             <span>Your address is: </span>
             <span>{{ address }}</span>
+        </div>
+        <div>
+            <span>Your SUI balance is: </span>
+            <span>{{ suiBalanceMIST }}(MIST)</span>
         </div>
         <button class="btn btn-primary" @click="sendTransaction">
             V我50
